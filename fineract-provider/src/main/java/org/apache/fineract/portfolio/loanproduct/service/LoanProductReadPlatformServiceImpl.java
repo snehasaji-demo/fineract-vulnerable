@@ -62,6 +62,7 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import java.util.regex.Pattern; // Added import
 
 @RequiredArgsConstructor
 public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatformService {
@@ -74,6 +75,20 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
     private final FineractEntityAccessUtil fineractEntityAccessUtil;
     private final DelinquencyReadPlatformService delinquencyReadPlatformService;
     private final LoanProductRepository loanProductRepository;
+
+    // Added pattern for validating inClause
+    private static final Pattern IN_CLAUSE_PATTERN = Pattern.compile("^[0-9]+(,[0-9]+)*$");
+
+    // Added validation method for inClause
+    private String validateInClause(String inClause) {
+        if (inClause == null || inClause.trim().isEmpty()) {
+            return ""; // Return empty string if inClause is null or empty
+        }
+        if (!IN_CLAUSE_PATTERN.matcher(inClause).matches()) {
+            throw new IllegalArgumentException("Invalid inClause: " + inClause);
+        }
+        return inClause;
+    }
 
     @Override
     public LoanProductData retrieveLoanProduct(final Long loanProductId) {
@@ -146,7 +161,8 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String sql = "select " + rm.schema();
 
         if (inClause != null && !inClause.trim().isEmpty()) {
-            sql += " where lp.id in (" + inClause + ") ";
+            String validatedInClause = validateInClause(inClause); // Added validation
+            sql += " where lp.id in (" + validatedInClause + ") ";
             // Here no need to check injection as this is internal where clause
             // SQLInjectionValidator.validateSQLInput(inClause);
         }
@@ -177,10 +193,11 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String inClause = fineractEntityAccessUtil
                 .getSQLWhereClauseForProductIDsForUserOffice_ifGlobalConfigEnabled(FineractEntityType.LOAN_PRODUCT);
         if (inClause != null && !inClause.trim().isEmpty()) {
+            String validatedInClause = validateInClause(inClause); // Added validation
             if (activeOnly) {
-                sql += " and id in ( " + inClause + " )";
+                sql += " and id in ( " + validatedInClause + " )";
             } else {
-                sql += " where id in ( " + inClause + " ) ";
+                sql += " where id in ( " + validatedInClause + " ) ";
             }
         }
 
@@ -640,7 +657,8 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String inClause = fineractEntityAccessUtil
                 .getSQLWhereClauseForProductIDsForUserOffice_ifGlobalConfigEnabled(FineractEntityType.LOAN_PRODUCT);
         if (inClause != null && !inClause.trim().isEmpty()) {
-            sql += " and id in (" + inClause + ") ";
+            String validatedInClause = validateInClause(inClause); // Added validation
+            sql += " and id in (" + validatedInClause + ") ";
         }
 
         return this.jdbcTemplate.query(sql, rm, currencyCode); // NOSONAR
@@ -660,7 +678,8 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String inClause = fineractEntityAccessUtil
                 .getSQLWhereClauseForProductIDsForUserOffice_ifGlobalConfigEnabled(FineractEntityType.LOAN_PRODUCT);
         if (inClause != null && !inClause.trim().isEmpty()) {
-            sql += " and lp.id in ( " + inClause + " ) ";
+            String validatedInClause = validateInClause(inClause); // Added validation
+            sql += " and lp.id in ( " + validatedInClause + " ) ";
         }
 
         return this.jdbcTemplate.query(sql, rm); // NOSONAR
@@ -679,7 +698,8 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String inClause1 = fineractEntityAccessUtil
                 .getSQLWhereClauseForProductIDsForUserOffice_ifGlobalConfigEnabled(FineractEntityType.LOAN_PRODUCT);
         if (inClause1 != null && !inClause1.trim().isEmpty()) {
-            sql += " and rp.id in ( " + inClause1 + " ) ";
+            String validatedInClause1 = validateInClause(inClause1); // Added validation
+            sql += " and rp.id in ( " + validatedInClause1 + " ) ";
         }
 
         sql += " UNION Select " + rm.derivedRestrictedProductsSchema() + " where pm.restricted_product_id=?";
@@ -689,7 +709,8 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String inClause2 = fineractEntityAccessUtil
                 .getSQLWhereClauseForProductIDsForUserOffice_ifGlobalConfigEnabled(FineractEntityType.LOAN_PRODUCT);
         if (inClause2 != null && !inClause2.trim().isEmpty()) {
-            sql += " and lp.id in ( " + inClause2 + " ) ";
+            String validatedInClause2 = validateInClause(inClause2); // Added validation
+            sql += " and lp.id in ( " + validatedInClause2 + " ) ";
         }
 
         return this.jdbcTemplate.query(sql, rm, productId, productId); // NOSONAR
@@ -709,7 +730,8 @@ public class LoanProductReadPlatformServiceImpl implements LoanProductReadPlatfo
         String inClause = fineractEntityAccessUtil
                 .getSQLWhereClauseForProductIDsForUserOffice_ifGlobalConfigEnabled(FineractEntityType.LOAN_PRODUCT);
         if (inClause != null && !inClause.trim().isEmpty()) {
-            sql += " lp.id in ( " + inClause + " ) and ";
+            String validatedInClause = validateInClause(inClause); // Added validation
+            sql += " lp.id in ( " + validatedInClause + " ) and ";
         }
 
         sql += "lp.id not in (" + "Select pm.restricted_product_id from m_product_mix pm where pm.product_id=? " + "UNION "
